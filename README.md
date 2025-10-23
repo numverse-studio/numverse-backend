@@ -46,5 +46,4 @@ Abre la terminal (cmd o PowerShell) dentro del directorio del proyecto y ejecuta
  ## 📄 Documentación automática
  FastAPI genera automáticamente documentación interactiva de los endpoints.
 
- - Swagger UI: http://127.0.0.1:8000/docs
  - ReDoc: http://127.0.0.1:8000/redoc
