@@ -1,2 +1,7 @@
 fastapi
 uvicorn
+firebase-admin
+pyjwt
+httpx
+python-multipart
+python-dotenv

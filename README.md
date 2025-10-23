@@ -1,7 +1,6 @@
 # 🚀 Proyecto Numverse 
 
-Este proyecto de una API construida con **FastAPI** y un **Swagger UI**.
-
+Este proyecto de una API construida con **FastAPI**
 ---
 
 ## 📋 Requisitos previos
