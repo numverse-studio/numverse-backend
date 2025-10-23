@@ -21,3 +21,4 @@ class TokenOut(BaseModel):
     firebase_id_token: Optional[str] = None
     refresh_token: Optional[str] = None
     uid: Optional[str] = None
+    user_text: Optional[str] = None
