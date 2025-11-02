@@ -5,3 +5,5 @@ pyjwt
 httpx
 python-multipart
 python-dotenv
+pillow
+google-generativeai
