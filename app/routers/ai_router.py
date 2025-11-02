@@ -1,3 +1,8 @@
+from app.deps import current_user
+from app.schemas.ai_schema import AnalyzeOut
+from app.services.ai_service import analyze_with_gemini
+from app.services.progress_service import log_capture_result
+from app.services.storage_service import upload_capture
 from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException
 from typing import Optional
 from uuid import uuid4
@@ -5,11 +10,8 @@ from time import perf_counter
 from PIL import Image
 import io
 
-from app.deps import current_user
-from app.schemas.ai import AnalyzeOut
-from app.services.ai_service import analyze_with_gemini
-from app.services.storage_service import upload_capture
-from app.services.progress_service import log_capture_result
+
+
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 
@@ -61,3 +63,4 @@ async def analyze_image(
         uid=uid,
         source_scene=source_scene,
     )
+    

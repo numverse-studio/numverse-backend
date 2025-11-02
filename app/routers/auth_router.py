@@ -1,8 +1,9 @@
-from fastapi import APIRouter
-from app.schemas.auth import RegisterIn, LoginIn, RefreshIn, TokenOut
-from app.services.auth_service import sign_in_with_password, refresh_id_token, create_user
-from app.services.storage_service import get_or_create_user_text
 from app.core.security import make_jwt
+from app.schemas.auth_schema import LoginIn, RefreshIn, RegisterIn, TokenOut
+from app.services.auth_service import create_user, refresh_id_token, sign_in_with_password
+from app.services.storage_service import get_or_create_user_text
+from fastapi import APIRouter
+
 import time
 
 router = APIRouter(prefix="/auth", tags=["auth"])
