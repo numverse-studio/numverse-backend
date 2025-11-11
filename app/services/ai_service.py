@@ -2,7 +2,7 @@ import google.generativeai as genai
 import os, json
 from typing import List
 
-GEN_MODEL = os.getenv("GEN_MODEL", "gemini-2.0-flash")  # o "gemini-1.5-pro"
+GEN_MODEL = os.getenv("GEN_MODEL", "gemini-2.5-flash-lite")  # o "gemini-1.5-pro"
 API_KEY = os.getenv("GOOGLE_API_KEY", "")
 
 if API_KEY:
