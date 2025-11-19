@@ -46,7 +46,8 @@ async def analyze_image(
     gs_uri = upload_capture(uid, request_id, content, mime)
 
     # 2) Llamar a Gemini con los bytes (no por URL)
-    steps = analyze_with_gemini(content, mime)
+    exercise_equation, steps = analyze_with_gemini(content, mime)
+
 
     # 3) Registrar metadatos mínimos en Firestore
     try:
@@ -57,10 +58,12 @@ async def analyze_image(
 
     dt_ms = int((perf_counter() - t0) * 1000)
     return AnalyzeOut(
-        request_id=request_id,
-        steps=steps,
-        duration_ms=dt_ms,
-        uid=uid,
-        source_scene=source_scene,
+    request_id=request_id,
+    steps=steps,
+    duration_ms=dt_ms,
+    uid=uid,
+    source_scene=source_scene,
+    exercise_equation=exercise_equation,
     )
+
     

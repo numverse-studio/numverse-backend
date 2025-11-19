@@ -9,35 +9,70 @@ if API_KEY:
     genai.configure(api_key=API_KEY)
 
 _SYSTEM_PROMPT = """
-Eres un tutor de matemáticas para niños de primaria. 
-Recibirás una IMAGEN de un ejercicio escolar y debes devolver SOLO un JSON con pasos pedagógicos claros, breves y numerados.
-NO des el resultado final, SOLO los pasos para que el estudiante lo resuelva.
+Eres un tutor de matemáticas para niños de primaria.
+Recibirás una IMAGEN de un ejercicio escolar.
 
-Formato JSON ESTRICTO:
+Debes devolver SOLO un JSON con:
+- "exercise_equation": una cadena con la expresión principal del ejercicio tal como aparece en la hoja (por ejemplo: "7 + 5", "8x + 5 = 20").
+  - NO des el resultado final.
+  - No agregues explicaciones, solo la expresión.
+- "steps": una lista de pasos pedagógicos claros, breves y numerados para que el niño de primaria (de primer grado de primaria a tercer grado de primaria) pueda resolver el ejercicio por sí mismo.
+  - NO des el resultado final, solo los pasos.
+
+Formato JSON ESTRICTO (ejemplo):
 {
-  "steps": ["Paso 1 ...", "Paso 2 ...", "Paso 3 ..."]
+  "exercise_equation": "7 + 5",
+  "steps": [
+    "Paso 1: Identifica los números 7 y 5.",
+    "Paso 2: Recuerda que sumar es juntar cantidades.",
+    "Paso 3: Suma 7 más 5 usando tus dedos o una recta numérica."
+  ]
 }
 """
 
-def _parse_steps_from_text(text: str) -> List[str]:
-    # intenta extraer JSON si viniera mezclado
+
+def _parse_ai_json(text: str):
+    """
+    Devuelve (exercise_equation: Optional[str], steps: List[str])
+    a partir del JSON de Gemini, con fallbacks.
+    """
+    eq = None
+    steps: List[str] = []
+
     try:
         start = text.find("{")
         end = text.rfind("}")
         if start != -1 and end != -1 and end > start:
             obj = json.loads(text[start:end+1])
-            if isinstance(obj, dict) and "steps" in obj and isinstance(obj["steps"], list):
-                return [str(s) for s in obj["steps"]]
+
+            if isinstance(obj, dict):
+                # Puede llamarse exercise_equation o equation, por si acaso
+                eq = obj.get("exercise_equation") or obj.get("equation")
+
+                raw_steps = obj.get("steps", [])
+                if isinstance(raw_steps, list):
+                    steps = [str(s) for s in raw_steps if str(s).strip()]
     except Exception:
         pass
-    # fallback: dividir por líneas si vino sin JSON
-    lines = [l.strip(" -•\t") for l in text.splitlines() if l.strip()]
-    return lines or ["Observa el ejercicio y separa por columnas.", "Suma/resta las unidades.", "Lleva/Presta si corresponde."]
 
-def analyze_with_gemini(image_bytes: bytes, mime: str) -> List[str]:
+    # Fallback si por alguna razón vino sin JSON bien formado
+    if not steps:
+        lines = [l.strip(" -•\t") for l in text.splitlines() if l.strip()]
+        steps = lines or [
+            "Observa el ejercicio con atención.",
+            "Identifica los números y la operación.",
+            "Resuelve la operación paso a paso."
+        ]
+
+    return eq, steps
+
+
+from typing import Tuple, Optional
+
+def analyze_with_gemini(image_bytes: bytes, mime: str) -> Tuple[Optional[str], List[str]]:
     if not API_KEY:
-        # modo sin clave: útil en dev
-        return [
+        # modo sin clave
+        return None, [
             "Identifica los números del enunciado.",
             "Alinea por columnas (unidades/decenas/centenas).",
             "Realiza la operación paso a paso.",
@@ -46,7 +81,6 @@ def analyze_with_gemini(image_bytes: bytes, mime: str) -> List[str]:
 
     model = genai.GenerativeModel(GEN_MODEL)
 
-    # Pedimos salida en JSON
     generation_config = genai.GenerationConfig(
         response_mime_type="application/json",
         temperature=0.2,
@@ -64,5 +98,6 @@ def analyze_with_gemini(image_bytes: bytes, mime: str) -> List[str]:
     )
 
     txt = (result.text or "").strip()
-    steps = _parse_steps_from_text(txt)
-    return steps
+    exercise_equation, steps = _parse_ai_json(txt)
+    return exercise_equation, steps
+
