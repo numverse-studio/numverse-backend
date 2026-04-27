@@ -21,8 +21,18 @@ async def refresh_id_token(refresh_token: str) -> dict:
         raise HTTPException(status_code=401, detail=detail)
     return r.json()
 
-def create_user(email: str, password: str):
+def create_user(email: str, password: str, name: str):
     try:
-        return fb_auth.create_user(email=email, password=password)
+        name = name.strip()
+
+        if not name:
+            raise HTTPException(status_code=400, detail="NAME_REQUIRED")
+
+        return fb_auth.create_user(
+            email=email,
+            password=password,
+            display_name=name
+        )
+
     except firebase_admin._auth_utils.EmailAlreadyExistsError:
         raise HTTPException(status_code=400, detail="EMAIL_ALREADY_IN_USE")

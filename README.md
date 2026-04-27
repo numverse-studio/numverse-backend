@@ -38,7 +38,7 @@ Abre la terminal (cmd o PowerShell) dentro del directorio del proyecto y ejecuta
  ## ▶️ Ejecutar la aplicación FastAPI
  Para iniciar el servidor local, usa el siguiente comando:
  ```bash
- uvicorn main:app --reload
+ python -m uvicorn app.main:app --reload
  ```
 
  Por defecto, la API se ejecutará en: http://127.0.0.1:8000
