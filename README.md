@@ -47,10 +47,3 @@ Abre la terminal (cmd o PowerShell) dentro del directorio del proyecto y ejecuta
  FastAPI genera automáticamente documentación interactiva de los endpoints.
 
  - ReDoc: http://127.0.0.1:8000/redoc
-
-## Para Ngrok
-Si deseas exponer tu API local a Internet, puedes usar Ngrok. Primero, instala Ngrok y luego ejecuta el siguiente comando en otra terminal:
-```bash
-ngrok http 8000
-```
-Esto generará una URL pública que redirige a tu servidor local.
