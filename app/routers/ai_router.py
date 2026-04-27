@@ -66,3 +66,4 @@ async def analyze_image(
         source_scene=source_scene,
         exercise_equation=exercise_equation,
     )
+ 
