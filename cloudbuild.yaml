@@ -1,0 +1,51 @@
+steps:
+  # Paso 1: Construir la imagen Docker
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/numverse-backend:$COMMIT_SHA'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/numverse-backend:latest'
+      - '.'
+
+  # Paso 2: Subir la imagen a Container Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - '--all-tags'
+      - 'gcr.io/$PROJECT_ID/numverse-backend'
+
+  # Paso 3: Desplegar en Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'numverse-backend'
+      - '--image'
+      - 'gcr.io/$PROJECT_ID/numverse-backend:$COMMIT_SHA'
+      - '--region'
+      - 'us-central1'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+      - '--set-secrets'
+      - 'FIREBASE_SERVICE_ACCOUNT_JSON=firebase-service-account:latest,JWT_SECRET=jwt-secret:latest,GOOGLE_API_KEY=google-api-key:latest,FIREBASE_API_KEY=firebase-api-key:latest'
+      - '--set-env-vars'
+      - 'JWT_EXPIRE_MIN=15,STORAGE_BUCKET=numverse-rm.firebasestorage.app,CORS_ORIGINS=*'
+      - '--min-instances'
+      - '0'
+      - '--max-instances'
+      - '10'
+      - '--memory'
+      - '512Mi'
+      - '--timeout'
+      - '60'
+
+images:
+  - 'gcr.io/$PROJECT_ID/numverse-backend:$COMMIT_SHA'
+  - 'gcr.io/$PROJECT_ID/numverse-backend:latest'
+
+options:
+  logging: CLOUD_LOGGING_ONLY

@@ -16,9 +16,15 @@ def init_firebase():
     if _app is not None:
         return _app
 
-    # Permite ruta por variable de entorno o default local
-    cred_path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "serviceAccount.json")
-    cred = credentials.Certificate(cred_path)
+    # En Cloud Run: FIREBASE_SERVICE_ACCOUNT_JSON contiene el JSON completo
+    # En local: GOOGLE_APPLICATION_CREDENTIALS apunta al archivo
+    service_account_json = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON")
+    if service_account_json:
+        import json
+        cred = credentials.Certificate(json.loads(service_account_json))
+    else:
+        cred_path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS", "serviceAccount.json")
+        cred = credentials.Certificate(cred_path)
 
     _app = firebase_admin.initialize_app(cred, {
         "storageBucket": settings.STORAGE_BUCKET
