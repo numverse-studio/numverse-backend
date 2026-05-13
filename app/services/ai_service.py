@@ -3,7 +3,7 @@ from google.genai import types
 import os, json
 from typing import List, Optional
 
-GEN_MODEL = os.getenv("GEN_MODEL", "gemini-2.0-flash")
+GEN_MODEL = os.getenv("GEN_MODEL", "gemini-2.5-flash")
 API_KEY = os.getenv("GOOGLE_API_KEY", "")
 
 _client = (
