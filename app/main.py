@@ -8,14 +8,24 @@ from app.config import settings
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Auth API (Firebase + FastAPI)")
-    # CORS
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.CORS_ORIGINS or ["*"],
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    # CORS — credentials=True es incompatible con allow_origins=["*"]
+    origins = settings.CORS_ORIGINS
+    if not origins or origins == ["*"]:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=["*"],
+            allow_credentials=False,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
+    else:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_credentials=True,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
     init_firebase()
     app.include_router(auth_router.router)
     app.include_router(users_router.router)
