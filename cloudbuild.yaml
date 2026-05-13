@@ -41,7 +41,7 @@ steps:
       - '--memory'
       - '512Mi'
       - '--timeout'
-      - '60'
+      - '300'
 
 images:
   - 'gcr.io/$PROJECT_ID/numverse-backend:$COMMIT_SHA'
