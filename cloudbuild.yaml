@@ -33,7 +33,7 @@ steps:
       - '--set-secrets'
       - 'FIREBASE_SERVICE_ACCOUNT_JSON=firebase-service-account:latest,JWT_SECRET=jwt-secret:latest,GOOGLE_API_KEY=google-api-key:latest,FIREBASE_API_KEY=firebase-api-key:latest'
       - '--set-env-vars'
-      - 'JWT_EXPIRE_MIN=15,STORAGE_BUCKET=numverse-rm.firebasestorage.app,CORS_ORIGINS=*'
+      - 'JWT_EXPIRE_MIN=15,STORAGE_BUCKET=numverse-rm.firebasestorage.app,CORS_ORIGINS=*,GOOGLE_CLOUD_PROJECT=$PROJECT_ID'
       - '--min-instances'
       - '0'
       - '--max-instances'

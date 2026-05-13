@@ -5,11 +5,20 @@ from typing import List, Optional
 
 GEN_MODEL = os.getenv("GEN_MODEL", "gemini-2.5-flash")
 API_KEY = os.getenv("GOOGLE_API_KEY", "")
+GCP_PROJECT = os.getenv("GOOGLE_CLOUD_PROJECT", "")
 
-_client = (
-    genai.Client(api_key=API_KEY, http_options={"api_version": "v1beta"})
-    if API_KEY else None
-)
+# En Cloud Run: usa Vertex AI con el service account automático
+# En local: usa Google AI Studio con API key
+if GCP_PROJECT:
+    _client = genai.Client(
+        vertexai=True,
+        project=GCP_PROJECT,
+        location="us-central1",
+    )
+elif API_KEY:
+    _client = genai.Client(api_key=API_KEY)
+else:
+    _client = None
 
 
 _SYSTEM_PROMPT = """
