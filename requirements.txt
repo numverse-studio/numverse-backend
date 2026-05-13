@@ -6,6 +6,6 @@ httpx
 python-multipart
 python-dotenv
 pillow
-google-generativeai
+google-genai
 google-cloud-firestore
 email-validator

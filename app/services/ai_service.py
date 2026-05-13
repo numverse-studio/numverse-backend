@@ -1,12 +1,12 @@
-import google.generativeai as genai
+from google import genai
+from google.genai import types
 import os, json
-from typing import List, Tuple, Optional
+from typing import List, Optional
 
 GEN_MODEL = os.getenv("GEN_MODEL", "gemini-2.5-flash")
 API_KEY = os.getenv("GOOGLE_API_KEY", "")
 
-if API_KEY:
-    genai.configure(api_key=API_KEY)
+_client = genai.Client(api_key=API_KEY) if API_KEY else None
 
 
 _SYSTEM_PROMPT = """
@@ -162,8 +162,7 @@ def analyze_with_gemini(image_bytes: bytes, mime: str):
     Devuelve los 4 campos necesarios para Unity:
     exercise_equation, steps, choices, correct_index
     """
-    if not API_KEY:
-        # Modo sin clave (DEV)
+    if not API_KEY or not _client:
         return (
             None,
             ["Identifica los números.", "Suma o resta con tus deditos."],
@@ -171,24 +170,20 @@ def analyze_with_gemini(image_bytes: bytes, mime: str):
             0
         )
 
-    model = genai.GenerativeModel(GEN_MODEL)
-
-    generation_config = genai.GenerationConfig(
-        response_mime_type="application/json",
-        temperature=0.25,
-    )
-
-    result = model.generate_content(
+    response = _client.models.generate_content(
+        model=GEN_MODEL,
         contents=[
-            {"role": "user", "parts": [{"text": _SYSTEM_PROMPT}]},
-            {"role": "user", "parts": [
-                {"inline_data": {"mime_type": mime, "data": image_bytes}},
-                {"text": "Devuélveme solo el JSON solicitado."}
-            ]}
+            types.Content(role="user", parts=[
+                types.Part.from_text(text=_SYSTEM_PROMPT),
+                types.Part.from_bytes(data=image_bytes, mime_type=mime),
+                types.Part.from_text(text="Devuélveme solo el JSON solicitado."),
+            ])
         ],
-        generation_config=generation_config,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            temperature=0.25,
+        ),
     )
 
-    txt = (result.text or "").strip()
-
+    txt = (response.text or "").strip()
     return _parse_ai_json(txt)
