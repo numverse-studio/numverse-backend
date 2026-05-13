@@ -3,10 +3,13 @@ from google.genai import types
 import os, json
 from typing import List, Optional
 
-GEN_MODEL = os.getenv("GEN_MODEL", "gemini-1.5-flash")
+GEN_MODEL = os.getenv("GEN_MODEL", "gemini-2.0-flash")
 API_KEY = os.getenv("GOOGLE_API_KEY", "")
 
-_client = genai.Client(api_key=API_KEY) if API_KEY else None
+_client = (
+    genai.Client(api_key=API_KEY, http_options={"api_version": "v1beta"})
+    if API_KEY else None
+)
 
 
 _SYSTEM_PROMPT = """
