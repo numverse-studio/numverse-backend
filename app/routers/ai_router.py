@@ -44,8 +44,8 @@ async def analyze_image(
     request_id = uuid4().hex[:12]
     gs_uri = upload_capture(uid, request_id, content, mime)
 
-    # 2) Llamar a Gemini → ahora devuelve 4 valores
-    exercise_equation, steps, choices, correct_index = analyze_with_gemini(content, mime)
+    # 2) Llamar a Gemini → devuelve 5 valores
+    exercise_equation, steps, choices, choices_text, correct_index = analyze_with_gemini(content, mime)
 
     # 3) Registrar la operación (opcional)
     try:
@@ -60,6 +60,7 @@ async def analyze_image(
         request_id=request_id,
         steps=steps,
         choices=choices,
+        choices_text=choices_text,
         correct_index=correct_index,
         duration_ms=dt_ms,
         uid=uid,

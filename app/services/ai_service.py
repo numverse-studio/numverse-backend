@@ -1,7 +1,9 @@
 from google import genai
 from google.genai import types
-import os, json
+import logging, os, json, random
 from typing import List, Optional
+
+logger = logging.getLogger(__name__)
 
 GEN_MODEL = os.getenv("GEN_MODEL", "gemini-2.5-flash")
 API_KEY = os.getenv("GOOGLE_API_KEY", "")
@@ -246,6 +248,36 @@ Ahora analiza la imagen y devuelve SOLO el JSON pedido.
 
 
 # ============================================================
+# ALTERNATIVAS
+# ============================================================
+def _choice_to_text(value) -> str:
+    """Texto que verá el niño: 37 -> "37", 2.5 -> "2.5", 2.0 -> "2", "3/4" -> "3/4"."""
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    if isinstance(value, (str, int, float)) and not isinstance(value, bool):
+        return str(value).strip()
+    return ""
+
+
+def _legacy_int_choices(choices_text: List[str]) -> List[int]:
+    """
+    "choices" en enteros, para las versiones de la app que no conocen "choices_text".
+    Solo es fiel si las 4 alternativas son enteras.
+    """
+    try:
+        return [int(float(c)) for c in choices_text]
+    except (ValueError, OverflowError):
+        return [1, 2, 3, 4]
+
+
+def _shuffle_choices(choices_text: List[str], correct_index: int):
+    """Mezcla las alternativas y devuelve la nueva posición de la correcta."""
+    order = list(range(len(choices_text)))
+    random.shuffle(order)
+    return [choices_text[i] for i in order], order.index(correct_index)
+
+
+# ============================================================
 # PARSEO DEL JSON GENERADO POR GEMINI
 # ============================================================
 def _parse_ai_json(text: str):
@@ -253,13 +285,13 @@ def _parse_ai_json(text: str):
     Devuelve:
     - equation (str or None)
     - steps (List[str])
-    - choices (List[int] or empty list)
-    - correct_index (int or None)
+    - choices_text (List[str], siempre 4)
+    - correct_index (int, posición de la correcta dentro de choices_text)
     """
 
     equation = None
     steps: List[str] = []
-    choices: List[int] = []
+    choices_text: List[str] = []
     correct_index: Optional[int] = None
 
     # Intentar extraer JSON
@@ -281,11 +313,7 @@ def _parse_ai_json(text: str):
                 # 3) alternativas
                 raw_choices = obj.get("choices", [])
                 if isinstance(raw_choices, list):
-                    try:
-                        # si vienen strings convertirlos
-                        choices = [int(x) for x in raw_choices]
-                    except:
-                        choices = []
+                    choices_text = [_choice_to_text(c) for c in raw_choices]
 
                 # 4) índice correcto
                 if "correct_index" in obj:
@@ -305,15 +333,17 @@ def _parse_ai_json(text: str):
         ]
 
     # Si no hay 4 alternativas, generar dummy (evitar que Unity falle)
-    if len(choices) != 4:
-        choices = [1, 2, 3, 4]
+    if len(choices_text) != 4 or not all(choices_text):
+        logger.warning("Gemini no devolvió 4 alternativas válidas; se usan las de relleno")
+        choices_text = ["1", "2", "3", "4"]
         correct_index = 0
 
     # Correct_index inválido → corregir
     if correct_index is None or correct_index not in (0, 1, 2, 3):
+        logger.warning("Gemini devolvió un correct_index inválido; se usa 0")
         correct_index = 0
 
-    return equation, steps, choices, correct_index
+    return equation, steps, choices_text, correct_index
 
 
 # ============================================================
@@ -321,14 +351,15 @@ def _parse_ai_json(text: str):
 # ============================================================
 def analyze_with_gemini(image_bytes: bytes, mime: str):
     """
-    Devuelve los 4 campos necesarios para Unity:
-    exercise_equation, steps, choices, correct_index
+    Devuelve los 5 campos necesarios para Unity:
+    exercise_equation, steps, choices, choices_text, correct_index
     """
     if not API_KEY or not _client:
         return (
             None,
             ["Identifica los números.", "Suma o resta con tus deditos."],
             [5, 6, 7, 8],
+            ["5", "6", "7", "8"],
             0
         )
 
@@ -348,4 +379,9 @@ def analyze_with_gemini(image_bytes: bytes, mime: str):
     )
 
     txt = (response.text or "").strip()
-    return _parse_ai_json(txt)
+    equation, steps, choices_text, correct_index = _parse_ai_json(txt)
+
+    # En los ejemplos del prompt la correcta va siempre primero: el orden final se decide aquí.
+    choices_text, correct_index = _shuffle_choices(choices_text, correct_index)
+
+    return equation, steps, _legacy_int_choices(choices_text), choices_text, correct_index
