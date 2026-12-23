@@ -60,3 +60,4 @@ Abre la terminal (cmd o PowerShell) dentro del directorio del proyecto y ejecuta
  - En producción, `GEN_THINKING_LEVEL` y `AI_TEST_UIDS` se cambian en las variables de sustitución del activador de Cloud Build (`_GEN_THINKING_LEVEL` y `_AI_TEST_UIDS`).
  - Cada llamada deja una línea `ai_usage` en los registros, solo con números.
  - Para comparar modelos con tus propias fotos: `python scripts/comparar_modelos.py CARPETA`
+- La IA adapta la explicación al grado del perfil (1.º a 3.º). Para ver la diferencia con tus propias fotos: `python scripts/comparar_grados.py CARPETA`

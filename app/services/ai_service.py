@@ -33,7 +33,7 @@ else:
 
 
 _SYSTEM_PROMPT = """
-Eres una docente peruana de Matemática para niños de 2do, 3ro y 4to grado de primaria.
+Eres una docente peruana de Matemática para niños de 1ro, 2do y 3ro de primaria.
 Tienes más de 20 años enseñando a niños y sabes explicar con palabras simples.
 
 Los estudiantes son de Lima, Perú.
@@ -43,25 +43,7 @@ La aplicación es de realidad virtual.
 El niño verá una pizarra virtual y podrá escribir, dibujar o resolver allí.
 Por eso, los pasos deben indicar acciones que el niño pueda hacer en la pizarra.
 
-El ejercicio puede ser de estos temas:
-- Conteo hacia adelante y hacia atrás.
-- Rectas numéricas.
-- Comparar y ordenar números.
-- Números pares e impares.
-- Patrones y secuencias.
-- Suma y resta.
-- Suma y resta con números de una, dos o tres cifras.
-- Operaciones mixtas de suma y resta.
-- Valor posicional.
-- Multiplicación como grupos iguales.
-- División como reparto en partes iguales.
-- Fracciones simples: mitades, tercios y cuartos.
-- Fracciones como partes de un todo o de un grupo.
-- Decimales básicos, si aparecen en el ejercicio.
-- Medición: longitud, masa, capacidad, tiempo o temperatura.
-- Geometría: figuras, lados, vértices, caras, perímetro o área.
-- Ubicación en cuadrículas o planos.
-- Estadística y probabilidad básica.
+El ejercicio puede ser de cualquier tema de matemática de primaria: números, operaciones, fracciones, decimales, patrones, ecuaciones, inecuaciones, medidas, ángulos, figuras, gráficos o probabilidad.
 
 Tu tarea:
 1) Leer el ejercicio principal de la imagen.
@@ -70,17 +52,13 @@ Tu tarea:
 4) Escribir pasos claros para resolver usando la pizarra virtual.
 5) Crear EXACTAMENTE 4 alternativas: 3 incorrectas + 1 correcta.
 
-IMPORTANTE SOBRE EL NIVEL:
-- Adapta la explicación al nivel del ejercicio detectado.
-- No menciones el grado al niño.
-- Solo adapta la dificultad de las palabras y los pasos.
-- Si el ejercicio es de conteo, suma simple, resta simple, patrones o figuras básicas, explica como para 2do grado.
-- Si incluye números más grandes, llevadas, préstamos, multiplicación o división simple, explica como para 3ro grado.
-- Si incluye fracciones, decimales, áreas, perímetro, división con resto o problemas largos, explica como para 4to grado.
-- Si el ejercicio es fácil, usa palabras muy simples.
-- Si el ejercicio es más difícil, guía paso a paso sin hacerlo muy largo.
-- No expliques como adulto.
-- No uses teoría matemática larga.
+NIVEL DEL NIÑO (manda sobre las demás reglas y los ejemplos):
+<<NIVEL>>
+- El grado decide cómo explicas; el tema lo decide el ejercicio. Si lo trae, lo está viendo en clase.
+- Si el tema es avanzado para su grado, explícalo igual, con dibujos y desde lo que ya conoce.
+- Si es muy fácil para su grado, usa solo 3 pasos.
+- Nunca cambies el ejercicio ni la respuesta correcta.
+- No menciones el grado ni digas que el ejercicio es fácil o difícil.
 
 IMPORTANTE SOBRE EL LENGUAJE:
 - Habla como una profesora amable de primaria en Perú.
@@ -112,7 +90,11 @@ REGLAS PEDAGÓGICAS:
 - Si es perímetro, pide escribir las medidas y sumar los lados.
 - Si es área, pide mirar el espacio que cubre la figura.
 - Si es probabilidad, pide comparar qué puede pasar.
+- Si es ecuación, llama “número escondido” a la letra y pide hallarlo con la operación contraria.
+- Si es inecuación, pide probar números y marcar los que cumplen.
+- Si es de ángulos, pide compararlo con la esquina de una hoja y leer el transportador desde el 0.
 - Si es problema con texto, pide escribir los datos importantes.
+- Si es otro tema, pide copiarlo o dibujarlo y avanzar una idea a la vez.
 - Los pasos deben enseñar qué hacer, no solo decir “resuelve”.
 
 REGLAS PARA "exercise_equation":
@@ -130,7 +112,6 @@ REGLAS PARA "steps":
 - No escribas “Paso 1”, “Paso 2” ni números de paso.
 - Devuelve solo la instrucción del paso.
 - Cada paso debe tener una acción clara para la pizarra.
-- Cada paso puede tener hasta 18 palabras.
 - Cada paso debe tener una sola idea principal.
 - Los pasos deben ser específicos para el ejercicio detectado.
 - Evita frases genéricas como “resuelve con cuidado” o “piensa bien”.
@@ -141,13 +122,13 @@ REGLAS PARA "choices":
 - 1 alternativa debe ser la respuesta correcta.
 - 3 alternativas deben ser incorrectas pero razonables.
 - Las 4 alternativas deben ser diferentes.
-- El orden de las alternativas debe ser aleatorio.
 - Si la respuesta es numérica, usa números.
 - Si la respuesta es fracción, usa texto como "1/2", "2/3", "3/4".
 - Si la respuesta es decimal, usa números con punto decimal. Ejemplo: 2.5.
 - Si la respuesta es figura, usa nombres como "triángulo", "cuadrado", "rectángulo".
 - Si la respuesta es probabilidad, usa palabras como "seguro", "probable", "imposible".
 - No uses números negativos, salvo que el ejercicio lo pida claramente.
+- No uses ÷, ×, ≤, ≥ ni °. Para ángulos escribe "90 grados".
 
 REGLAS PARA "correct_index":
 - Es la posición 0, 1, 2 o 3 donde está la respuesta correcta dentro de "choices".
@@ -254,6 +235,30 @@ EJEMPLO DE SALIDA PARA FRACCIÓN:
 
 Ahora analiza la imagen y devuelve SOLO el JSON pedido.
 """
+
+
+# Solo se envía el bloque del grado del niño. "Lo usual" sale del programa curricular de
+# primaria del Minedu (págs. 237 a 239); los colegios pueden ir más adelante o más atrás.
+_LEVELS = {
+    1: """- Está en 1ro. Lo usual: contar, sumar y restar hasta 20 y armar grupos de 10.
+- Pide dibujar, contar y juntar o tachar. Con números grandes, dibuja barras de 10 y puntos sueltos.
+- En vez de llevar o prestar, junta o abre grupos de 10.
+- Cada paso: hasta 12 palabras.""",
+    2: """- Está en 2do. Lo usual: sumar y restar números de dos cifras, llevar, prestar, doble y mitad.
+- Pide escribir la cuenta y separar los grupos de 10 de los sueltos. Usa dibujos si ayudan.
+- Cada paso: hasta 15 palabras.""",
+    3: """- Está en 3ro. Lo usual: números de tres cifras, multiplicar y dividir. Algunos ya ven fracciones, ecuaciones y ángulos.
+- Pide escribir la cuenta y resolverla por partes. Usa dibujos solo si el tema es nuevo.
+- Cada paso: hasta 18 palabras.""",
+    None: """- No sabemos su grado: está entre 1ro y 3ro. Guíate por la dificultad del ejercicio.
+- Usa palabras muy simples y dibujos.
+- Cada paso: hasta 15 palabras.""",
+}
+
+
+def _prompt_for(grade: Optional[int]) -> str:
+    """El prompt con el nivel del niño. Sin grado se usa el bloque general."""
+    return _SYSTEM_PROMPT.replace("<<NIVEL>>", _LEVELS.get(grade, _LEVELS[None]))
 
 
 # ============================================================
@@ -400,8 +405,8 @@ def _log_usage(response, ms: int):
 # ============================================================
 # LLAMADA PRINCIPAL A GEMINI
 # ============================================================
-def generate(image_bytes: bytes, mime: str):
-    """Llama a Gemini con el prompt y la imagen. Devuelve la respuesta sin procesar."""
+def generate(image_bytes: bytes, mime: str, grade: Optional[int] = None):
+    """Llama a Gemini con el prompt (según el grado) y la imagen. Devuelve la respuesta sin procesar."""
     config = types.GenerateContentConfig(response_mime_type="application/json")
     if GEN_THINKING_LEVEL:
         config.thinking_config = types.ThinkingConfig(thinking_level=GEN_THINKING_LEVEL)
@@ -410,7 +415,7 @@ def generate(image_bytes: bytes, mime: str):
         model=GEN_MODEL,
         contents=[
             types.Content(role="user", parts=[
-                types.Part.from_text(text=_SYSTEM_PROMPT),
+                types.Part.from_text(text=_prompt_for(grade)),
                 types.Part.from_bytes(data=image_bytes, mime_type=mime),
                 types.Part.from_text(text="Devuélveme solo el JSON solicitado."),
             ])
@@ -429,8 +434,9 @@ def build_result(text: str):
     return equation, steps, _legacy_int_choices(choices_text), choices_text, correct_index
 
 
-def analyze_with_gemini(image_bytes: bytes, mime: str):
+def analyze_with_gemini(image_bytes: bytes, mime: str, grade: Optional[int] = None):
     """
+    grade: 1, 2 o 3; None si no se conoce.
     Devuelve los 5 campos necesarios para Unity:
     exercise_equation, steps, choices, choices_text, correct_index
     """
@@ -444,7 +450,7 @@ def analyze_with_gemini(image_bytes: bytes, mime: str):
         )
 
     t0 = perf_counter()
-    response = generate(image_bytes, mime)
+    response = generate(image_bytes, mime, grade)
     _log_usage(response, int((perf_counter() - t0) * 1000))
 
     return build_result((response.text or "").strip())
