@@ -17,10 +17,25 @@ son opcionales; sin ellos se prueban los tres:
 import argparse, csv, os, re, sys, time
 from pathlib import Path
 
+from google.genai.errors import ServerError
+
 from comparar_modelos import load_like_headset  # también carga .env y la ruta del backend
 from app.services import ai_service as ai
 
 MAX_WORDS = {1: 12, 2: 15, 3: 18}  # los mismos límites que _LEVELS
+RETRY_WAITS = (20, 40, 60)  # segundos de espera si el modelo está saturado (503)
+
+
+def ask(photo, grade):
+    image = load_like_headset(photo)
+    for wait in (*RETRY_WAITS, None):
+        try:
+            return ai.generate(image, "image/jpeg", grade)
+        except ServerError as e:
+            if e.code != 503 or wait is None:
+                raise
+            print(f"  {grade}.º  modelo saturado, reintento en {wait} s", flush=True)
+            time.sleep(wait)
 
 
 def same_answer(a, b):
@@ -67,7 +82,7 @@ def main():
     total = sum(len(grades) for *_, grades in photos)
     print(f"{total} llamadas a {ai.GEN_MODEL} ({ai.GEN_THINKING_LEVEL or 'nivel por defecto'})")
 
-    hits = done = 0
+    hits = done = answered = 0
     for name, expected, grades in photos:
         print(f"\n===== {name} (respuesta: {expected})")
         for grade in grades:
@@ -75,20 +90,22 @@ def main():
                 time.sleep(args.pausa)
             done += 1
             try:
-                response = ai.generate(load_like_headset(args.carpeta / name), "image/jpeg", grade)
+                response = ask(args.carpeta / name, grade)
                 equation, steps, _, choices, correct = ai.build_result(response.text or "")
             except Exception as e:
-                print(f"\n  {grade}.º  ERROR {type(e).__name__} {str(e)[:120]}")
+                quota = re.search(r"Quota exceeded[^\\\n]*", str(e))  # qué límite se agotó (429)
+                print(f"\n  {grade}.º  ERROR {type(e).__name__} {quota[0] if quota else str(e)[:120]}")
                 continue
             ok = same_answer(choices[correct], expected)
             hits += ok
+            answered += 1
             print(f"\n  {grade}.º  {'OK' if ok else 'FALLA'}  {equation} -> {choices[correct]}  de {' | '.join(choices)}")
             for number, step in enumerate(steps, 1):
                 print(f"      {number}. {step}")
             for warning in warnings_for(grade, equation, steps, choices[correct]):
                 print(f"      REVISAR: {warning}")
 
-    print(f"\nRespuestas correctas: {hits} de {total}")
+    print(f"\nRespuestas correctas: {hits} de {answered}. Sin respuesta: {total - answered} de {total}")
 
 
 if __name__ == "__main__":
