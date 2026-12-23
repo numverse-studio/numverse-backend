@@ -2,6 +2,7 @@ from app.deps import current_user
 from app.schemas.ai_schema import AnalyzeOut
 from app.services.ai_service import analyze_with_gemini
 from app.services.ai_test_mode import analyze_test, is_test_user
+from app.services.profile_service import get_grade
 from app.services.progress_service import log_capture_result
 from app.services.storage_service import upload_capture
 from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException
@@ -46,7 +47,7 @@ async def analyze_image(
     gs_uri = upload_capture(uid, request_id, content, mime)
 
     # 2) Llamar a Gemini → devuelve 5 valores (las cuentas de prueba reciben un ejemplo fijo)
-    result = analyze_test() if is_test_user(uid) else analyze_with_gemini(content, mime)
+    result = analyze_test() if is_test_user(uid) else analyze_with_gemini(content, mime, get_grade(uid))
     exercise_equation, steps, choices, choices_text, correct_index = result
 
     # 3) Registrar la operación (opcional)
