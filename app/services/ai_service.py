@@ -5,7 +5,9 @@ from typing import List, Optional
 
 logger = logging.getLogger(__name__)
 
-GEN_MODEL = os.getenv("GEN_MODEL", "gemini-2.5-flash")
+GEN_MODEL = os.getenv("GEN_MODEL", "gemini-3.8-flash")
+# gemini-3.8-flash no se sirve en us-central1; en "global" sí
+GEN_LOCATION = os.getenv("GEN_LOCATION", "global")
 API_KEY = os.getenv("GOOGLE_API_KEY", "")
 GCP_PROJECT = os.getenv("GOOGLE_CLOUD_PROJECT", "")
 
@@ -15,7 +17,7 @@ if GCP_PROJECT:
     _client = genai.Client(
         vertexai=True,
         project=GCP_PROJECT,
-        location="us-central1",
+        location=GEN_LOCATION,
     )
 elif API_KEY:
     _client = genai.Client(api_key=API_KEY)
@@ -374,7 +376,6 @@ def analyze_with_gemini(image_bytes: bytes, mime: str):
         ],
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
-            temperature=0.25,
         ),
     )
 
