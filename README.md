@@ -47,3 +47,16 @@ Abre la terminal (cmd o PowerShell) dentro del directorio del proyecto y ejecuta
  FastAPI genera automáticamente documentación interactiva de los endpoints.
 
  - ReDoc: http://127.0.0.1:8000/redoc
+
+ ## 🤖 Consumo de Gemini
+
+ | Variable | Para qué sirve | Por defecto |
+ |---|---|---|
+ | `GEN_MODEL` | Modelo que analiza la foto | `gemini-3.8-flash` |
+ | `GEN_THINKING_LEVEL` | Nivel de razonamiento: `LOW`, `MEDIUM` o `HIGH` | vacío (el del modelo) |
+ | `AI_TEST_UIDS` | Cuentas que reciben respuestas de ejemplo, sin llamar a Gemini. Separadas con `;` | vacío (apagado) |
+
+ - En local, `AI_TEST_UIDS=*` activa el modo de prueba para todas las cuentas. En Cloud Run el `*` se ignora.
+ - En producción, `GEN_THINKING_LEVEL` y `AI_TEST_UIDS` se cambian en las variables de sustitución del activador de Cloud Build (`_GEN_THINKING_LEVEL` y `_AI_TEST_UIDS`).
+ - Cada llamada deja una línea `ai_usage` en los registros, solo con números.
+ - Para comparar modelos con tus propias fotos: `python scripts/comparar_modelos.py CARPETA`

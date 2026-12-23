@@ -33,7 +33,7 @@ steps:
       - '--set-secrets'
       - 'FIREBASE_SERVICE_ACCOUNT_JSON=firebase-service-account:latest,JWT_SECRET=jwt-secret:latest,GOOGLE_API_KEY=google-api-key:latest,FIREBASE_API_KEY=firebase-api-key:latest'
       - '--set-env-vars'
-      - 'JWT_EXPIRE_MIN=15,STORAGE_BUCKET=numverse-rm.firebasestorage.app,CORS_ORIGINS=*,GOOGLE_CLOUD_PROJECT=$PROJECT_ID'
+      - 'JWT_EXPIRE_MIN=15,STORAGE_BUCKET=numverse-rm.firebasestorage.app,CORS_ORIGINS=*,GOOGLE_CLOUD_PROJECT=$PROJECT_ID,GEN_THINKING_LEVEL=$_GEN_THINKING_LEVEL,AI_TEST_UIDS=$_AI_TEST_UIDS'
       - '--min-instances'
       - '0'
       - '--max-instances'
@@ -42,6 +42,12 @@ steps:
       - '512Mi'
       - '--timeout'
       - '300'
+
+# Valores por defecto. Para cambiarlos sin tocar el código: variables de sustitución del
+# activador (trigger) de Cloud Build. Se aplican en el siguiente despliegue.
+substitutions:
+  _GEN_THINKING_LEVEL: ''   # LOW, MEDIUM o HIGH; vacío = el del modelo
+  _AI_TEST_UIDS: ''         # cuentas en modo de prueba, separadas con ";" (nunca con coma)
 
 images:
   - 'gcr.io/$PROJECT_ID/numverse-backend:$COMMIT_SHA'
