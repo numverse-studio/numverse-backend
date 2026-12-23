@@ -1,6 +1,7 @@
 from google import genai
 from google.genai import types
 import logging, os, json, random
+from time import perf_counter
 from typing import List, Optional
 
 logger = logging.getLogger(__name__)
@@ -8,6 +9,12 @@ logger = logging.getLogger(__name__)
 GEN_MODEL = os.getenv("GEN_MODEL", "gemini-3.8-flash")
 # gemini-3.8-flash no se sirve en us-central1; en "global" sí
 GEN_LOCATION = os.getenv("GEN_LOCATION", "global")
+# LOW, MEDIUM o HIGH. Vacío = el nivel por defecto del modelo (MEDIUM en gemini-3.8-flash).
+# MINIMAL solo lo aceptan los flash-lite: con gemini-3.8-flash la API devuelve error.
+GEN_THINKING_LEVEL = os.getenv("GEN_THINKING_LEVEL", "").strip().upper()
+if GEN_THINKING_LEVEL not in ("", "MINIMAL", "LOW", "MEDIUM", "HIGH"):
+    logger.warning("GEN_THINKING_LEVEL no es válido; se usa el nivel por defecto del modelo")
+    GEN_THINKING_LEVEL = ""
 API_KEY = os.getenv("GOOGLE_API_KEY", "")
 GCP_PROJECT = os.getenv("GOOGLE_CLOUD_PROJECT", "")
 
@@ -349,8 +356,79 @@ def _parse_ai_json(text: str):
 
 
 # ============================================================
+# REGISTRO DE CONSUMO
+# ============================================================
+def usage_numbers(response) -> dict:
+    """Tokens de una respuesta de Gemini. El razonamiento (thoughts) se cobra como salida."""
+    u = response.usage_metadata
+    if not u:
+        return {}
+    image = sum(
+        d.token_count or 0
+        for d in (u.prompt_tokens_details or [])
+        if d.modality == types.MediaModality.IMAGE
+    )
+    return {
+        "prompt_tokens": u.prompt_token_count or 0,  # incluye los de la imagen
+        "image_tokens": image,
+        "thoughts_tokens": u.thoughts_token_count or 0,
+        "output_tokens": u.candidates_token_count or 0,
+        "cached_tokens": u.cached_content_token_count or 0,
+        "total_tokens": u.total_token_count or 0,
+    }
+
+
+def _log_usage(response, ms: int):
+    """
+    Una línea JSON por llamada, para Cloud Logging. Solo números y el modelo:
+    nunca la imagen, el usuario ni el texto del ejercicio.
+    Se usa print porque uvicorn no muestra logger.info.
+    """
+    try:
+        print(json.dumps({
+            "severity": "INFO",
+            "message": "ai_usage",
+            "model": GEN_MODEL,
+            "thinking_level": GEN_THINKING_LEVEL or "DEFAULT",
+            **usage_numbers(response),
+            "gemini_ms": ms,
+        }), flush=True)
+    except Exception:
+        logger.warning("No se pudo registrar el consumo de Gemini")
+
+
+# ============================================================
 # LLAMADA PRINCIPAL A GEMINI
 # ============================================================
+def generate(image_bytes: bytes, mime: str):
+    """Llama a Gemini con el prompt y la imagen. Devuelve la respuesta sin procesar."""
+    config = types.GenerateContentConfig(response_mime_type="application/json")
+    if GEN_THINKING_LEVEL:
+        config.thinking_config = types.ThinkingConfig(thinking_level=GEN_THINKING_LEVEL)
+
+    return _client.models.generate_content(
+        model=GEN_MODEL,
+        contents=[
+            types.Content(role="user", parts=[
+                types.Part.from_text(text=_SYSTEM_PROMPT),
+                types.Part.from_bytes(data=image_bytes, mime_type=mime),
+                types.Part.from_text(text="Devuélveme solo el JSON solicitado."),
+            ])
+        ],
+        config=config,
+    )
+
+
+def build_result(text: str):
+    """Convierte el JSON del modelo en los 5 campos que espera Unity."""
+    equation, steps, choices_text, correct_index = _parse_ai_json(text)
+
+    # En los ejemplos del prompt la correcta va siempre primero: el orden final se decide aquí.
+    choices_text, correct_index = _shuffle_choices(choices_text, correct_index)
+
+    return equation, steps, _legacy_int_choices(choices_text), choices_text, correct_index
+
+
 def analyze_with_gemini(image_bytes: bytes, mime: str):
     """
     Devuelve los 5 campos necesarios para Unity:
@@ -365,24 +443,8 @@ def analyze_with_gemini(image_bytes: bytes, mime: str):
             0
         )
 
-    response = _client.models.generate_content(
-        model=GEN_MODEL,
-        contents=[
-            types.Content(role="user", parts=[
-                types.Part.from_text(text=_SYSTEM_PROMPT),
-                types.Part.from_bytes(data=image_bytes, mime_type=mime),
-                types.Part.from_text(text="Devuélveme solo el JSON solicitado."),
-            ])
-        ],
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-        ),
-    )
+    t0 = perf_counter()
+    response = generate(image_bytes, mime)
+    _log_usage(response, int((perf_counter() - t0) * 1000))
 
-    txt = (response.text or "").strip()
-    equation, steps, choices_text, correct_index = _parse_ai_json(txt)
-
-    # En los ejemplos del prompt la correcta va siempre primero: el orden final se decide aquí.
-    choices_text, correct_index = _shuffle_choices(choices_text, correct_index)
-
-    return equation, steps, _legacy_int_choices(choices_text), choices_text, correct_index
+    return build_result((response.text or "").strip())
