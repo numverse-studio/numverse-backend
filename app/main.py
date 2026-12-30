@@ -1,5 +1,5 @@
 from app.core.firebase_admin import init_firebase
-from app.routers import ai_router, auth_router as auth_router, profile_router, users_router
+from app.routers import ai_router, auth_router as auth_router, profile_router, users_router, voice_router
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
@@ -31,6 +31,7 @@ def create_app() -> FastAPI:
     app.include_router(users_router.router)
     app.include_router(ai_router.router)
     app.include_router(profile_router.router)
+    app.include_router(voice_router.router)
     return app
 
 app = create_app()
